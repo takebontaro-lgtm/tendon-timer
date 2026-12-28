@@ -80,7 +80,8 @@ const defaults=[
  {name:"グルートブリッジ",duration:50,type:"bridge"},
  {name:"片足立ち",duration:60,type:"balance"}
 ];
-let cfg=loadCfg(),idx=0,phase="idle",left=cfg.exercises[0]?.duration||45,total=left,remainingPrep=cfg.prep,interval=null,paused=false,audio=null,wakeLock=null;
+let cfg=loadCfg(),idx=0,phase="idle",left=cfg.exercises[0]?.duration||45,total=left;
+let timerId=null,phaseEndAt=0,paused=false,audio=null,wakeLock=null,midpointPlayed=false;
 const $=id=>document.getElementById(id);
 function loadCfg(){try{let x=JSON.parse(localStorage.getItem("tendonTimerConfig"));if(x&&Array.isArray(x.exercises)&&x.exercises.length)return x}catch(e){}return {prep:15,rest:10,sound:true,exercises:defaults.map(x=>({...x}))}}
 function saveCfg(){localStorage.setItem("tendonTimerConfig",JSON.stringify(cfg))}
@@ -94,24 +95,87 @@ shoulder:`<circle ${common} cx="145" cy="80" r="23"/><path ${common} d="M145 104
 bridge:`<path ${common} d="M55 150h45l28-45 35-12 30 30 48 27M100 150l-20 22m135-22 20 22"/>`,
 balance:`<circle ${common} cx="145" cy="45" r="18"/><path ${common} d="M145 65l-12 58-38 18m38-18 38 22m-38-22-5 47m5-47 38 47"/>`
 };return `<svg viewBox="0 0 290 200" role="img" aria-label="種目イラスト">${shapes[type]||shapes.calf}</svg>`}
-function render(){let ex=cfg.exercises[idx]||cfg.exercises[0];$("countLabel").textContent=`種目 ${idx+1} / ${cfg.exercises.length}`;$("exerciseName").textContent=ex.name;$("exerciseArt").innerHTML=art(ex.type);$("timer").textContent=format(left);$("statusLabel").textContent=phase==="idle"?"待機中":phase==="done"?"完了":phase==="prep"?"準備":phase==="rest"?"休憩":"運動中";$("phase").textContent=phase==="idle"?"スタートを押してください":phase==="prep"?"開始まで":phase==="rest"?"次の種目まで":phase==="work"?"残り時間":"お疲れさまでした";let next=cfg.exercises[idx+1];$("nextLabel").textContent=next?`次の種目：${next.name}`:"最後の種目です";$("bar").style.width=total?`${Math.max(0,Math.min(100,(1-left/total)*100))}%`:"0%";$("startBtn").textContent=phase==="done"?"もう一度":paused?"再開":phase==="idle"?"スタート":"一時停止"}
 function format(n){n=Math.max(0,Math.ceil(n));return `${String(Math.floor(n/60)).padStart(2,"0")}:${String(n%60).padStart(2,"0")}`}
+function render(){
+ let ex=cfg.exercises[idx]||cfg.exercises[0];
+ $("countLabel").textContent=`種目 ${idx+1} / ${cfg.exercises.length}`;
+ $("exerciseName").textContent=ex.name;$("exerciseArt").innerHTML=art(ex.type);
+ $("timer").textContent=format(left);
+ $("statusLabel").textContent=phase==="idle"?"待機中":phase==="done"?"完了":phase==="prep"?"準備":phase==="transition"?"休憩・準備":"運動中";
+ $("phase").textContent=phase==="idle"?"スタートを押してください":phase==="prep"?"開始まで":phase==="transition"?"休憩しながら次の準備":phase==="work"?"残り時間":"お疲れさまでした";
+ let next=cfg.exercises[idx+1];$("nextLabel").textContent=next?`次の種目：${next.name}`:"最後の種目です";
+ $("bar").style.width=total?`${Math.max(0,Math.min(100,(1-left/total)*100))}%`:"0%";
+ $("startBtn").textContent=phase==="done"?"もう一度":paused?"再開":phase==="idle"?"スタート":"一時停止";
+}
 async function keepAwake(){try{if("wakeLock" in navigator)wakeLock=await navigator.wakeLock.request("screen")}catch(e){}}
-function stop(){if(interval)clearInterval(interval);interval=null}
-function beginPrep(){phase="prep";left=cfg.prep;total=left;remainingPrep=left;paused=false;render();if(left===0)beginWork();else interval=setInterval(tick,1000)}
-function beginWork(){phase="work";let ex=cfg.exercises[idx];left=ex.duration;total=left;cueStart();render()}
-function advance(){if(idx>=cfg.exercises.length-1){stop();phase="done";left=0;total=1;cueEnd();render();return}idx++;cueEnd();if(cfg.rest>0){phase="rest";left=cfg.rest;total=left;render()}else beginPrep()}
-function tick(){if(left>0)left--;if(phase==="prep"){if(left<=10&&left>0)cuePrep();if(left===0){stop();beginWork();interval=setInterval(tick,1000)}}else if(phase==="work"){let ex=cfg.exercises[idx];if(left===Math.ceil(ex.duration/2))cueMid();if(left===0){stop();advance();if(phase!=="done")interval=setInterval(tick,1000)}}else if(phase==="rest"){if(left===0){stop();beginPrep();if(phase!=="done"&&left>0)interval=setInterval(tick,1000)}}render()}
-async function start(){if(phase==="done"){idx=0;beginPrep();return}if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)();await audio.resume()}catch(e){}}if(phase==="idle"){await keepAwake();beginPrep();return}if(paused){paused=false;interval=setInterval(tick,1000);render();return}paused=true;stop();render()}
-function reset(){stop();idx=0;phase="idle";paused=false;left=cfg.exercises[0]?.duration||45;total=left;render()}
-function showSettings(){stop();$("homeView").style.display="none";$("settingsView").classList.add("active");$("prepInput").value=cfg.prep;$("restInput").value=cfg.rest;$("soundInput").checked=cfg.sound;renderSettings()}
+function clearTicker(){if(timerId!==null){clearInterval(timerId);timerId=null}}
+function setPhase(name,duration){
+ clearTicker();phase=name;paused=false;left=Math.max(0,Math.ceil(duration));total=left;
+ phaseEndAt=Date.now()+left*1000;midpointPlayed=false;
+ if(name==="work")cueStart();
+ render();
+ if(left===0){handlePhaseEnd();return}
+ timerId=setInterval(updateClock,100);
+}
+function beginPrep(){setPhase("prep",cfg.prep)}
+function beginWork(){setPhase("work",cfg.exercises[idx].duration)}
+function beginTransition(){
+ // One shared interval serves as BOTH recovery and preparation.
+ const sharedTime=Math.max(cfg.prep,cfg.rest);
+ if(sharedTime<=0){beginWork();return}
+ setPhase("transition",sharedTime);
+}
+function handlePhaseEnd(){
+ clearTicker();left=0;
+ if(phase==="prep"||phase==="transition"){beginWork();return}
+ if(phase==="work"){
+  cueEnd();
+  if(idx>=cfg.exercises.length-1){phase="done";total=1;left=0;paused=false;render();return}
+  idx++;beginTransition();return;
+ }
+ render();
+}
+function updateClock(){
+ if(paused||phase==="idle"||phase==="done")return;
+ const nextLeft=Math.max(0,Math.ceil((phaseEndAt-Date.now())/1000));
+ if(phase==="prep"||phase==="transition"){
+  if(nextLeft<=10&&nextLeft>0&&nextLeft!==left)cuePrep();
+ } else if(phase==="work"){
+  const midpoint=Math.ceil(total/2);
+  if(!midpointPlayed&&left>midpoint&&nextLeft<=midpoint&&nextLeft>0){cueMid();midpointPlayed=true}
+ }
+ left=nextLeft;render();
+ if(left<=0)handlePhaseEnd();
+}
+async function start(){
+ if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)();await audio.resume()}catch(e){}}
+ if(phase==="done"){idx=0;beginPrep();return}
+ if(phase==="idle"){await keepAwake();beginPrep();return}
+ if(paused){
+  paused=false;phaseEndAt=Date.now()+left*1000;timerId=setInterval(updateClock,100);render();return;
+ }
+ paused=true;clearTicker();left=Math.max(0,Math.ceil((phaseEndAt-Date.now())/1000));render();
+}
+function reset(){clearTicker();idx=0;phase="idle";paused=false;phaseEndAt=0;left=cfg.exercises[0]?.duration||45;total=left;render()}
+function showSettings(){if(timerId!==null){left=Math.max(0,Math.ceil((phaseEndAt-Date.now())/1000));paused=true;clearTicker();render()}$("homeView").style.display="none";$("settingsView").classList.add("active");$("prepInput").value=cfg.prep;$("restInput").value=cfg.rest;$("soundInput").checked=cfg.sound;renderSettings()}
 function hideSettings(){$("settingsView").classList.remove("active");$("homeView").style.display="flex";render()}
-function renderSettings(){$("exerciseList").innerHTML="";cfg.exercises.forEach((e,i)=>{let row=document.createElement("div");row.className="exercise-row";row.style.marginTop="8px";row.innerHTML=`<input aria-label="種目名" value="${escapeHtml(e.name)}"><input aria-label="秒数" type="number" min="1" max="3600" value="${e.duration}"><button class="danger" aria-label="削除">×</button>`;let inputs=row.querySelectorAll("input");inputs[0].addEventListener("change",()=>e.name=inputs[0].value.trim()||`種目${i+1}`);inputs[1].addEventListener("change",()=>e.duration=Math.max(1,Number(inputs[1].value)||1));row.querySelector("button").addEventListener("click",()=>{if(cfg.exercises.length>1){cfg.exercises.splice(i,1);renderSettings()}});$("exerciseList").appendChild(row)})}
+function renderSettings(){
+ $("exerciseList").innerHTML="";
+ cfg.exercises.forEach((e,i)=>{
+  let row=document.createElement("div");row.className="exercise-row";row.style.marginTop="8px";
+  row.innerHTML=`<input aria-label="種目名" value="${escapeHtml(e.name)}"><input aria-label="秒数" type="number" min="1" max="3600" value="${e.duration}"><button class="danger" aria-label="削除">×</button>`;
+  let inputs=row.querySelectorAll("input");
+  inputs[0].addEventListener("change",()=>e.name=inputs[0].value.trim()||`種目${i+1}`);
+  inputs[1].addEventListener("change",()=>e.duration=Math.max(1,Number(inputs[1].value)||1));
+  row.querySelector("button").addEventListener("click",()=>{if(cfg.exercises.length>1){cfg.exercises.splice(i,1);renderSettings()}});
+  $("exerciseList").appendChild(row);
+ });
+}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("startBtn").onclick=start;$("resetBtn").onclick=reset;$("settingsTop").onclick=showSettings;$("backBtn").onclick=hideSettings;
 $("addExercise").onclick=()=>{cfg.exercises.push({name:"新しい種目",duration:45,type:"calf"});renderSettings()};
 $("saveSettings").onclick=()=>{cfg.prep=Math.max(0,Number($("prepInput").value)||0);cfg.rest=Math.max(0,Number($("restInput").value)||0);cfg.sound=$("soundInput").checked;saveCfg();reset();hideSettings()};
-$("testSound").onclick=()=>{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume();cuePrep();setTimeout(cueStart,250);setTimeout(cueMid,850);setTimeout(cueEnd,1450)};
+$("testSound").onclick=async()=>{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();try{await audio.resume()}catch(e){}cuePrep();setTimeout(cueStart,250);setTimeout(cueMid,850);setTimeout(cueEnd,1450)};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&phase!=="idle"&&phase!=="done")await keepAwake()});
 render();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
