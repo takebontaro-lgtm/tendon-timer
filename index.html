@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#101116">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="トレーニングタイマー">
+<meta name="apple-mobile-web-app-title" content="トレーニング v6">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>トレーニングタイマー</title>
+<title>トレーニングタイマー v6</title>
 <style>
 :root{color-scheme:dark;--bg:#101116;--panel:#1b1e27;--panel2:#242936;--muted:#aab1c0;--accent:#dce7ff;--line:#343a49}
 *{box-sizing:border-box}body{margin:0;padding-top:env(safe-area-inset-top, 0px);padding-bottom:env(safe-area-inset-bottom, 0px);background:var(--bg);color:#f7f8fb;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
@@ -18,7 +18,7 @@ button.primary{background:#e8edf7;color:#11141b}button.ghost{background:transpar
 header{min-height:58px;display:flex;align-items:center;justify-content:space-between;padding:8px 18px;border-bottom:1px solid var(--line);flex-shrink:0}
 header strong{font-size:15px;letter-spacing:.04em}main{max-width:560px;margin:0 auto;padding:18px 18px calc(34px + env(safe-area-inset-bottom, 0px))}
 #homeView{display:flex;flex-direction:column;gap:16px}.exercise-card{background:linear-gradient(145deg,#242936,#191c24);border:1px solid var(--line);border-radius:24px;min-height:280px;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:18px;gap:10px}
-.exercise-art{width:min(68vw,260px);height:190px;display:flex;align-items:center;justify-content:center}.exercise-art svg{width:100%;height:100%;max-width:250px}
+.exercise-art{width:min(68vw,260px);height:190px;display:flex;align-items:center;justify-content:center}.exercise-art svg,.exercise-art img{width:100%;height:100%;max-width:250px;object-fit:contain}.exercise-art img{border-radius:12px}
 .kicker{font-size:12px;color:var(--muted);letter-spacing:.12em}.exercise-name{font-size:23px;font-weight:750}
 .timer-wrap{text-align:center;padding:5px 0 0}.timer{font-size:clamp(76px,20vw,112px);font-weight:750;line-height:1;letter-spacing:-.065em;font-variant-numeric:tabular-nums}.phase{margin-top:12px;color:var(--muted);font-size:14px}
 .progress{height:6px;background:#2a2f3b;border-radius:20px;overflow:hidden;margin-top:18px}.bar{height:100%;width:0;background:#e8edf7;transition:width .15s linear}
@@ -26,13 +26,13 @@ header strong{font-size:15px;letter-spacing:.04em}main{max-width:560px;margin:0 
 .smallrow{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}
 #settingsView{display:none;gap:16px}#settingsView.active{display:flex;flex-direction:column}.setting-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
 h2{font-size:20px;margin:0}h3{font-size:15px;margin:0}.field{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:14px}.field input[type=number]{width:88px;background:#10131a;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:right}
-.exercise-row{display:grid;grid-template-columns:1fr 82px 42px;gap:8px;align-items:center}.exercise-row input{min-width:0;background:#10131a;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}.exercise-row input[type=number]{text-align:right}.exercise-row button{padding:9px;border-radius:10px}
+.exercise-row{display:grid;grid-template-columns:1fr 82px 42px;gap:8px;align-items:center}.exercise-row input{min-width:0;background:#10131a;color:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}.exercise-row input[type=number]{text-align:right}.exercise-row button{padding:9px;border-radius:10px}.exercise-editor{padding:12px 0;border-top:1px solid var(--line)}.image-tools{display:flex;align-items:center;gap:10px;margin-top:9px}.image-preview{width:58px;height:58px;border-radius:10px;background:#10131a;border:1px solid var(--line);object-fit:contain;flex-shrink:0}.image-tools .hint{flex:1;min-width:0}.image-buttons{display:flex;gap:6px;flex-wrap:wrap}.image-buttons button{font-size:12px;padding:8px 10px}.file-input{display:none}
 .settings-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hint{font-size:12px;color:var(--muted);line-height:1.6}
 @media(min-width:500px){main{padding-top:24px}.exercise-card{min-height:310px}}
 </style>
 </head>
 <body>
-<header><strong>TRAINING TIMER</strong><button class="ghost" id="settingsTop">設定 ⚙</button></header>
+<header><strong>TRAINING TIMER <span style="font-size:11px;color:var(--muted);font-weight:600;letter-spacing:0">v6</span></strong><button class="ghost" id="settingsTop">設定 ⚙</button></header>
 <main>
 <section id="homeView">
  <div class="smallrow"><span id="countLabel">種目 1 / 6</span><span id="statusLabel">待機中</span></div>
@@ -63,8 +63,9 @@ h2{font-size:20px;margin:0}h3{font-size:15px;margin:0}.field{display:flex;align-
   <div class="hint">準備時間は開始前と種目切り替え前に入ります。残り10秒から1秒ごとにカウント音が鳴ります。</div>
  </div>
  <div class="setting-card">
-  <div class="smallrow"><h3>種目メニュー</h3><span class="hint">名前・時間を編集</span></div>
+  <div class="smallrow"><h3>種目メニュー</h3><span class="hint">名前・時間・画像を編集</span></div>
   <div id="exerciseList"></div>
+  <div class="hint">各種目の「画像を選択」から、写真アプリやファイルにある画像を設定できます。画像はこの端末に保存されます。</div>
   <button class="ghost" id="addExercise">＋ 種目を追加</button>
  </div>
  <div class="settings-actions"><button class="primary" id="saveSettings">保存する</button><button class="ghost" id="testSound">テスト音</button></div>
@@ -83,8 +84,17 @@ const defaults=[
 let cfg=loadCfg(),idx=0,phase="idle",left=cfg.exercises[0]?.duration||45,total=left;
 let timerId=null,phaseEndAt=0,paused=false,audio=null,wakeLock=null,midpointPlayed=false;
 const $=id=>document.getElementById(id);
-function loadCfg(){try{let x=JSON.parse(localStorage.getItem("tendonTimerConfig"));if(x&&Array.isArray(x.exercises)&&x.exercises.length)return x}catch(e){}return {prep:15,rest:10,sound:true,exercises:defaults.map(x=>({...x}))}}
+function makeExerciseId(){return "ex-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))}
+function loadCfg(){try{let x=JSON.parse(localStorage.getItem("tendonTimerConfig"));if(x&&Array.isArray(x.exercises)&&x.exercises.length){x.exercises.forEach(e=>{if(!e.id)e.id=makeExerciseId()});return x}}catch(e){}return {prep:15,rest:10,sound:true,exercises:defaults.map((x,i)=>({...x,id:"default-"+(i+1)}))}}
 function saveCfg(){localStorage.setItem("tendonTimerConfig",JSON.stringify(cfg))}
+const imageCache={};
+const IMAGE_DB="trainingTimerImages",IMAGE_STORE="exerciseImages";
+function openImageDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB){reject(new Error("IndexedDB unavailable"));return}const req=indexedDB.open(IMAGE_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IMAGE_STORE))req.result.createObjectStore(IMAGE_STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function readExerciseImage(id){const db=await openImageDB();return new Promise((resolve,reject)=>{const tx=db.transaction(IMAGE_STORE,"readonly"),req=tx.objectStore(IMAGE_STORE).get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
+async function writeExerciseImage(id,data){const db=await openImageDB();return new Promise((resolve,reject)=>{const tx=db.transaction(IMAGE_STORE,"readwrite");tx.objectStore(IMAGE_STORE).put(data,id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
+async function removeExerciseImage(id){try{const db=await openImageDB();await new Promise((resolve,reject)=>{const tx=db.transaction(IMAGE_STORE,"readwrite");tx.objectStore(IMAGE_STORE).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(e){}delete imageCache[id]}
+async function loadExerciseImages(){for(const ex of cfg.exercises){try{const data=await readExerciseImage(ex.id);if(data)imageCache[ex.id]=data}catch(e){}}render()}
+function imageFileToDataURL(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const max=1200,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.84);URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("画像を読み込めませんでした"))};img.src=url})}
 function beep(freq=880,duration=.12,volume=.16){if(!cfg.sound)return;try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type="sine";o.frequency.value=freq;g.gain.setValueAtTime(volume,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch(e){}}
 function cuePrep(){beep(760,.075,.11)}function cueStart(){beep(660,.48,.18)}function cueMid(){beep(900,.07,.15);setTimeout(()=>beep(1050,.07,.15),115)}function cueEnd(){beep(520,.48,.18)}
 function art(type){const common='fill="none" stroke="#eef2fa" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"';let shapes={
@@ -99,7 +109,7 @@ function format(n){n=Math.max(0,Math.ceil(n));return `${String(Math.floor(n/60))
 function render(){
  let ex=cfg.exercises[idx]||cfg.exercises[0];
  $("countLabel").textContent=`種目 ${idx+1} / ${cfg.exercises.length}`;
- $("exerciseName").textContent=ex.name;$("exerciseArt").innerHTML=art(ex.type);
+ $("exerciseName").textContent=ex.name;const chosenImage=imageCache[ex.id];$("exerciseArt").innerHTML=chosenImage?`<img src="${chosenImage}" alt="${escapeHtml(ex.name)}の画像">`:art(ex.type);
  $("timer").textContent=format(left);
  $("statusLabel").textContent=phase==="idle"?"待機中":phase==="done"?"完了":phase==="prep"?"準備":phase==="transition"?"休憩・準備":"運動中";
  $("phase").textContent=phase==="idle"?"スタートを押してください":phase==="prep"?"開始まで":phase==="transition"?"休憩しながら次の準備":phase==="work"?"残り時間":"お疲れさまでした";
@@ -162,22 +172,44 @@ function hideSettings(){$("settingsView").classList.remove("active");$("homeView
 function renderSettings(){
  $("exerciseList").innerHTML="";
  cfg.exercises.forEach((e,i)=>{
-  let row=document.createElement("div");row.className="exercise-row";row.style.marginTop="8px";
+  const editor=document.createElement("div");editor.className="exercise-editor";
+  const row=document.createElement("div");row.className="exercise-row";
   row.innerHTML=`<input aria-label="種目名" value="${escapeHtml(e.name)}"><input aria-label="秒数" type="number" min="1" max="3600" value="${e.duration}"><button class="danger" aria-label="削除">×</button>`;
-  let inputs=row.querySelectorAll("input");
-  inputs[0].addEventListener("change",()=>e.name=inputs[0].value.trim()||`種目${i+1}`);
+  const inputs=row.querySelectorAll("input");
+  inputs[0].addEventListener("change",()=>{e.name=inputs[0].value.trim()||`種目${i+1}`});
   inputs[1].addEventListener("change",()=>e.duration=Math.max(1,Number(inputs[1].value)||1));
-  row.querySelector("button").addEventListener("click",()=>{if(cfg.exercises.length>1){cfg.exercises.splice(i,1);renderSettings()}});
-  $("exerciseList").appendChild(row);
+  row.querySelector("button").addEventListener("click",async()=>{if(cfg.exercises.length>1){cfg.exercises.splice(i,1);await removeExerciseImage(e.id);renderSettings()}});
+  const tools=document.createElement("div");tools.className="image-tools";
+  const preview=document.createElement("img");preview.className="image-preview";preview.alt=e.name+"の画像プレビュー";preview.src=imageCache[e.id]||"";
+  if(!imageCache[e.id])preview.style.visibility="hidden";
+  const note=document.createElement("div");note.className="hint";note.textContent=imageCache[e.id]?"設定画像を使用中":"標準イラストを表示中";
+  const buttons=document.createElement("div");buttons.className="image-buttons";
+  const choose=document.createElement("button");choose.type="button";choose.className="ghost";choose.textContent="画像を選択";
+  const resetImage=document.createElement("button");resetImage.type="button";resetImage.className="ghost";resetImage.textContent="初期画像に戻す";resetImage.disabled=!imageCache[e.id];
+  const file=document.createElement("input");file.type="file";file.accept="image/*";file.className="file-input";file.setAttribute("aria-label",e.name+"の画像ファイル");
+  choose.addEventListener("click",()=>file.click());
+  file.addEventListener("change",async()=>{const f=file.files&&file.files[0];if(!f)return;if(!f.type.startsWith("image/")){alert("画像ファイルを選択してください。");file.value="";return}try{choose.disabled=true;choose.textContent="保存中…";const data=await imageFileToDataURL(f);await writeExerciseImage(e.id,data);imageCache[e.id]=data;renderSettings();render()}catch(err){alert("画像を読み込めませんでした。別の画像形式をお試しください。")}finally{file.value="";choose.disabled=false;choose.textContent="画像を選択"}});
+  resetImage.addEventListener("click",async()=>{await removeExerciseImage(e.id);renderSettings();render()});
+  buttons.append(choose,resetImage);tools.append(preview,note,buttons,file);editor.append(row,tools);$("exerciseList").appendChild(editor);
  });
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 $("startBtn").onclick=start;$("resetBtn").onclick=reset;$("settingsTop").onclick=showSettings;$("backBtn").onclick=hideSettings;
-$("addExercise").onclick=()=>{cfg.exercises.push({name:"新しい種目",duration:45,type:"calf"});renderSettings()};
+$("addExercise").onclick=()=>{cfg.exercises.push({name:"新しい種目",duration:45,type:"calf",id:makeExerciseId()});renderSettings()};
 $("saveSettings").onclick=()=>{cfg.prep=Math.max(0,Number($("prepInput").value)||0);cfg.rest=Math.max(0,Number($("restInput").value)||0);cfg.sound=$("soundInput").checked;saveCfg();reset();hideSettings()};
 $("testSound").onclick=async()=>{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();try{await audio.resume()}catch(e){}cuePrep();setTimeout(cueStart,250);setTimeout(cueMid,850);setTimeout(cueEnd,1450)};
 document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&phase!=="idle"&&phase!=="done")await keepAwake()});
-render();
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+render();loadExerciseImages();
+if("serviceWorker" in navigator)window.addEventListener("load",async()=>{
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloading=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(hadController&&!reloading){reloading=true;window.location.reload()}
+  });
+  try{
+    const registration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});
+    await registration.update();
+  }catch(error){console.warn("アプリの更新確認に失敗しました",error)}
+});
 </script>
 </body></html>

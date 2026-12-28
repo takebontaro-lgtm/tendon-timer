@@ -1,6 +1,6 @@
 {
-  "name": "トレーニングタイマー",
-  "short_name": "トレーニング",
+  "name": "トレーニングタイマー v6",
+  "short_name": "トレーニング v6",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
